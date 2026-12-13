@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContribBase — Community Knowledge That Grows</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2e3a;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --accent: #4ade80;
+      --accent-dim: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      line-height: 1.5;
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+    header { text-align: center; margin-bottom: 2rem; }
+    h1 { font-size: 2.2rem; margin: 0 0 0.5rem; }
+    .subtitle { color: var(--muted); font-size: 1.1rem; }
+    .stats {
+      display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+      margin: 1.5rem 0;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 1.2rem;
+      text-align: center;
+      min-width: 120px;
+    }
+    .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 0.85rem; color: var(--muted); }
+    form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    label { display: block; margin-bottom: 0.4rem; font-weight: 500; }
+    input, textarea, select {
+      width: 100%;
+      padding: 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    button {
+      background: var(--accent);
+      color: #0f1117;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover { background: var(--accent-dim); }
+    .controls {
+      display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;
+    }
+    .controls input, .controls select { margin: 0; flex: 1; min-width: 140px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 { margin: 0 0 0.5rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .content { white-space: pre-wrap; }
+    .upvote {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.3rem 0.8rem;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+    .upvote:hover { background: var(--accent); color: #0f1117; }
+    .empty { text-align: center; color: var(--muted); padding: 2rem; }
+    footer { text-align: center; margin-top: 3rem; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ContribBase</h1>
+      <p class="subtitle">One product everyone contributes to for free.<br>Every contribution increases its value, moat, performance, and longevity.</p>
+    </header>
+
+    <div class="stats" id="stats">
+      <div class="stat"><div class="stat-value" id="stat-total">0</div><div class="stat-label">Contributions</div></div>
+      <div class="stat"><div class="stat-value" id="stat-upvotes">0</div><div class="stat-label">Upvotes</div></div>
+      <div class="stat"><div class="stat-value" id="stat-moat">0</div><div class="stat-label">Moat Strength</div></div>
+    </div>
+
+    <form id="contribute-form">
+      <h2 style="margin-top:0">Contribute Knowledge (Free)</h2>
+      <label>Title</label>
+      <input type="text" id="title" required minlength="3" placeholder="Clear, specific title" />
+      <label>Category</label>
+      <input type="text" id="category" required placeholder="e.g. trading, prompts, agents, productivity" />
+      <label>Content</label>
+      <textarea id="content" required minlength="10" placeholder="Share knowledge, a prompt, a workflow, an insight..."></textarea>
+      <label>Your name (optional)</label>
+      <input type="text" id="contributor" placeholder="anonymous" />
+      <button type="submit">Contribute for Free</button>
+    </form>
+
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search contributions..." />
+      <select id="sort">
+        <option value="upvotes">Most Valuable</option>
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+      </select>
+      <button onclick="loadContributions()">Refresh</button>
+    </div>
+
+    <div id="list"></div>
+    <footer>ContribBase — value compounds with every free contribution.</footer>
+  </div>
+
+  <script>
+    const API = "/api";
+
+    async function loadStats() {
+      try {
+        const res = await fetch(`${API}/stats`);
+        const data = await res.json();
+        document.getElementById("stat-total").textContent = data.total_contributions;
+        document.getElementById("stat-upvotes").textContent = data.total_upvotes;
+        document.getElementById("stat-moat").textContent = data.moat_strength;
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadContributions() {
+      const search = document.getElementById("search").value;
+      const sort = document.getElementById("sort").value;
+      const params = new URLSearchParams({ sort, limit: 50 });
+      if (search) params.set("search", search);
+      try {
+        const res = await fetch(`${API}/contributions?${params}`);
+        const items = await res.json();
+        const list = document.getElementById("list");
+        if (!items.length) {
+          list.innerHTML = '<div class="empty">No contributions yet. Be the first — your free contribution increases the value for everyone.</div>';
+          return;
+        }
+        list.innerHTML = items.map(item => `
+          <div class="card">
+            <h3>${escapeHtml(item.title)}</h3>
+            <div class="meta">${escapeHtml(item.category)} · by ${escapeHtml(item.contributor)} · ${new Date(item.created_at).toLocaleDateString()}</div>
+            <div class="content">${escapeHtml(item.content)}</div>
+            <button class="upvote" onclick="upvote(${item.id})">▲ ${item.upvotes} upvotes</button>
+          </div>
+        `).join("");
+      } catch (e) {
+        document.getElementById("list").innerHTML = '<div class="empty">Failed to load. Is the server running?</div>';
+      }
+    }
+
+    async function upvote(id) {
+      try {
+        await fetch(`${API}/contributions/${id}/upvote`, { method: "POST" });
+        loadContributions();
+        loadStats();
+      } catch (e) { console.error(e); }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    document.getElementById("contribute-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("title").value,
+        content: document.getElementById("content").value,
+        category: document.getElementById("category").value,
+        contributor: document.getElementById("contributor").value || "anonymous",
+      };
+      try {
+        const res = await fetch(`${API}/contributions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          document.getElementById("contribute-form").reset();
+          loadContributions();
+          loadStats();
+          alert("Contribution added! The shared knowledge base just got stronger.");
+        } else {
+          const err = await res.json();
+          alert("Error: " + (err.detail || "Failed to contribute"));
+        }
+      } catch (e) {
+        alert("Network error. Is the server running?");
+      }
+    });
+
+    document.getElementById("search").addEventListener("input", () => loadContributions());
+    document.getElementById("sort").addEventListener("change", () => loadContributions());
+
+    loadStats();
+    loadContributions();
+  </script>
+</body>
+</html>
