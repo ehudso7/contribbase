@@ -1,7 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 from typing import List, Optional
@@ -16,7 +15,6 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS for frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -106,16 +104,33 @@ def get_stats(db: Session = Depends(get_db)):
         "total_contributions": total,
         "total_upvotes": total_upvotes,
         "unique_categories": categories,
-        "moat_strength": total * 10 + total_upvotes,  # simple metric that grows with contributions
+        "moat_strength": total * 10 + total_upvotes,
         "message": "Value and moat increase with every free contribution.",
     }
 
 
-# Serve frontend
-frontend_path = os.path.join(os.path.dirname(__file__), "..", "frontend")
-if os.path.exists(frontend_path):
-    app.mount("/static", StaticFiles(directory=frontend_path), name="static")
+def _load_frontend_html() -> str:
+    candidates = [
+        os.path.join(os.path.dirname(__file__), "..", "frontend", "index.html"),
+        os.path.join(os.getcwd(), "frontend", "index.html"),
+        "/var/task/frontend/index.html",
+        os.path.join(os.path.dirname(__file__), "frontend", "index.html"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                return f.read()
+    return """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>ContribBase</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:system-ui;background:#0f1117;color:#e8eaed;padding:2rem;text-align:center}
+h1{color:#4ade80}</style></head>
+<body><h1>ContribBase</h1>
+<p>Community knowledge that grows with free contributions.</p>
+<p><a href="/api/stats" style="color:#4ade80">View API stats</a> · <a href="/health" style="color:#4ade80">Health</a></p>
+</body></html>"""
 
-    @app.get("/")
-    def serve_frontend():
-        return FileResponse(os.path.join(frontend_path, "index.html"))
+
+@app.get("/", response_class=HTMLResponse)
+def serve_frontend():
+    return _load_frontend_html()
