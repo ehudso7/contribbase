@@ -15,6 +15,30 @@ A real, working, production-style community knowledge base. Users freely contrib
 - Comprehensive test suite that passes every verification step
 - SQLite by default (easy to swap for Postgres)
 
+## Production Launch Status
+
+Live URL: https://contribbase.vercel.app
+
+Verified on production (2026-12-13):
+- Root UI loads
+- Health endpoint healthy
+- Create contribution returns 201
+- List returns the new contribution
+- Upvote increments and returns success
+- Stats and moat strength update in real time
+
+### Make data persist (required for real users)
+
+SQLite on Vercel is ephemeral. For durable data:
+
+1. Create a free Postgres database (Neon, Supabase, or Vercel Postgres).
+2. Copy the connection string.
+3. In the Vercel project → Settings → Environment Variables, add:
+   - `DATABASE_URL` = your Postgres connection string
+4. Redeploy.
+
+The app already reads `DATABASE_URL` and creates tables on startup. No code changes needed.
+
 ## Deploy to Vercel
 
 One-click deploy (recommended):
